@@ -1,0 +1,42 @@
+name: Build native desktop apps
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Check and publish Windows app
+        shell: pwsh
+        run: ./Windows/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShaoXi-Windows-x64
+          path: dist/windows-win-x64/
+          if-no-files-found: error
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check session clock
+        run: zsh scripts/check.sh
+      - name: Build macOS app
+        run: zsh scripts/build-app.sh
+      - name: Archive app bundle
+        run: ditto -c -k --sequesterRsrc --keepParent dist/稍息.app dist/ShaoXi-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShaoXi-macOS
+          path: dist/ShaoXi-macOS.zip
+          if-no-files-found: error
